@@ -1,0 +1,17 @@
+{
+  "socket_dir": "/tmp/kitty-mcp",
+  "state_file": "/tmp/kitty-mcp/state.json",
+  "max_instances": 10,
+  "socket_permissions": "0600",
+  "logging": {
+    "level": "INFO",
+    "format": "json",
+    "output": "stderr"
+  },
+  "kitty": {
+    "default_args": ["--detach"],
+    "launch_timeout": 30,
+    "socket_timeout": 10,
+    "command_timeout": 30
+  }
+}

@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Install uv
+      uses: astral-sh/setup-uv@v3
+      with:
+        version: "latest"
+
+    - name: Set up Python ${{ matrix.python-version }}
+      run: |
+        uv python install ${{ matrix.python-version }}
+
+    - name: Install dependencies
+      run: |
+        uv sync --dev
+
+    - name: Lint with ruff
+      run: |
+        uv run ruff check src/ tests/
+
+    - name: Format check with ruff
+      run: |
+        uv run ruff format --check src/ tests/
+
+    - name: Type check with mypy
+      run: |
+        uv run mypy src/
+
+    - name: Run tests
+      run: |
+        uv run pytest --cov=kitty_mcp --cov-report=xml
+
+    - name: Upload coverage to Codecov
+      if: matrix.python-version == '3.13'
+      uses: codecov/codecov-action@v4
+      with:
+        file: ./coverage.xml
+        flags: unittests
+        name: codecov-umbrella
+
+  integration-test:
+    runs-on: ubuntu-latest
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Install uv
+      uses: astral-sh/setup-uv@v3
+      with:
+        version: "latest"
+
+    - name: Set up Python
+      run: |
+        uv python install 3.13
+
+    - name: Install kitty
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y kitty
+
+    - name: Install dependencies
+      run: |
+        uv sync --dev
+
+    - name: Run integration tests
+      run: |
+        uv run pytest tests/integration/ -v
+
+    - name: Test MCP server functionality
+      run: |
+        # Start MCP server in background
+        uv run -m kitty_mcp &
+        SERVER_PID=$!
+        
+        # Wait for server to start
+        sleep 2
+        
+        # Test basic functionality
+        echo "Testing MCP server..."
+        # Add specific MCP server tests here
+        
+        # Clean up
+        kill $SERVER_PID || true
